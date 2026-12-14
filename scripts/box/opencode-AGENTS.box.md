@@ -59,3 +59,7 @@
   first prompt). It only posts in threads where Callum mentioned cowcode.
 - Never post those updates with `~/.slack_token`: that is Callum's own token and the message
   appears as him.
+
+## Personal journal
+
+The vault is read-only on this box. Report findings in the run output. Never write, queue or flush notes here. Only the user writes `#dailyMinutes`. The laptop handles automated capture and backfills in the separate linked Agent Minutes file.

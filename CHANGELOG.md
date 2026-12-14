@@ -3,6 +3,12 @@
 every change to the cow lands here, newest first, one line per thing you would notice.
 what each feature is, and the films, live in the [feature reel](docs/features/README.md).
 
+## 2026-12-14
+
+### Fixed
+
+- The nightly review keeps the personal journal untouched and reports gaps on read-only hosts.
+
 ## 2026-11-20
 
 ### Added
