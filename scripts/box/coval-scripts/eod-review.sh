@@ -65,17 +65,14 @@ NO_COLOR=1 /Users/bronson/.opencode/bin/opencode run --auto --attach http://127.
   -m cloudflare-workers-ai/@cf/zai-org/glm-5.3 --variant medium \
   "You are the eod-review scheduled runner (a launchd-driven headless opencode session) on Callum's box, firing at 22:00 PT on weeknights. Working directory /Users/bronson/coval — a multi-repo container, NOT a git repo; the review spans the whole home directory. Target date: ${TARGET_DATE} (resolved at fire time, so a sleep catch-up still reviews the intended day). Display all times in PST/PDT, never UTC.
 
-First flush any queued daily-capture writes so the note is current before you cross-reference: python3 /Users/bronson/.claude/skills/add-note/scripts/daily_capture.py --flush
-
-Then read /Users/bronson/.claude/skills/eod-review/SKILL.md — it is the single source of truth for which sources to check, the gap rules, Callum's entry voice, and formatting — and run the full end-of-day review for ${TARGET_DATE} exactly as it specifies.
-
-Headless adaptations, which override the skill's interactive bits:
-- Phase 4c stands: always write the gap entries into #dailyMinutes without asking; never modify or remove existing entries.
-- Phase 4d has no user to offer to: when the full picture shows significant gaps in the cow2 bullets, update them in the note per the skill's rules and print the Slack paste-ready block (updated cow2 + existing cow3) in your report for Callum to copy manually.
+Read /Users/bronson/.claude/skills/eod-review/SKILL.md for sources, gap criteria and formatting. These routing instructions override older skill copies, examples and memory:
+- Check this host's vault write policy first. On a read-only host, report proposed gaps and cow edits only. Do not flush, create notes, edit the vault or queue writes.
+- Only the user writes #dailyMinutes. Read both the personal journal and the linked Agent Minutes for ${TARGET_DATE}. Preserve the journal exactly, even when it is empty.
+- On the authorized writer, use python3 /Users/bronson/.claude/skills/add-note/scripts/daily_capture.py --flush before and after review. For Phase 4c, submit qualifying gaps through that helper only, with stable keys and verified Pacific occurrence times. It creates missing notes and links Agent Minutes. If unavailable or queued, report that status and never fall back to a direct edit.
+- For Phase 4d, update cow2 only on the authorized writer when significant gaps exist, preserving all other sections. Print the paste-ready cow2 and cow3 block in your report.
 - Never send anything to Slack, never DM, never edit or delete messages — every send needs Callum's exact-message approval, which an unattended run cannot get.
-- If the daily note for ${TARGET_DATE} does not exist, create it via the add-note skill's writer (python3 /Users/bronson/.claude/skills/add-note/scripts/daily_capture.py), then continue the review.
 - If a source errors, state plainly what could not be checked and continue with the other sources (LINEAR_API_KEY is already exported for you); never fabricate activity and never debug the environment or tooling.
-- If the review changed durable project state, decisions, or open loops, run or follow vault-memory-curate as the skill directs.
+- Only on the authorized writer, if the review changed durable project state, decisions, or open loops, run or follow vault-memory-curate as the skill directs.
 
 Finish by printing the skill's Phase 4a gaps report, then one standalone line starting with EOD_REVIEW_COMPLETE followed by the current ISO-8601 local timestamp, e.g. EOD_REVIEW_COMPLETE ${TARGET_DATE}T22:41:00-0700. Nothing else on that line." > "${report}" 2>&1 &
 runner_pid=$!
