@@ -125,13 +125,17 @@ function buildDog(spec: Critter): Parts {
   nose.position.set(0, -0.03, 0.57)
   head.add(nose)
   for (const side of [-1, 1]) {
-    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), mat(spec.eyes, 0.4))
-    eye.position.set(side * 0.16, 0.1, 0.3)
-    head.add(eye)
     if (casper) {
-      const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 6), dark)
-      pupil.position.set(side * 0.175, 0.1, 0.358)
-      head.add(pupil)
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.061, 16, 10).scale(1, 0.78, 0.26), mat(spec.eyes, 0.4))
+      eye.position.set(side * 0.17, 0.085, 0.325)
+      eye.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), eye.position.clone().normalize())
+      const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.036, 12, 8).scale(1, 1, 0.24), dark)
+      pupil.position.set(-side * 0.006, 0, 0.013)
+      eye.add(pupil)
+      const glint = new THREE.Mesh(new THREE.CircleGeometry(0.01, 8), new THREE.MeshBasicMaterial({ color: "#ffffff" }))
+      glint.position.set(-0.013, 0.014, 0.009)
+      pupil.add(glint)
+      head.add(eye)
       const ear = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.32, 4), mat(side > 0 ? "#aa8d7e" : "#795d55"))
       ear.position.set(side * 0.29, 0.27, 0)
       ear.rotation.z = side > 0 ? -0.72 : 2.25
@@ -139,6 +143,9 @@ function buildDog(spec: Critter): Parts {
       head.add(ear)
       continue
     }
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), mat(spec.eyes, 0.4))
+    eye.position.set(side * 0.16, 0.1, 0.3)
+    head.add(eye)
     const ear = new THREE.Mesh(new THREE.SphereGeometry(0.19, 10, 8), coat)
     if (spec.ears === "long") {
       // Spaniel ears: long curls that hang past the jaw.
