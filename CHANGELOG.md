@@ -3,6 +3,12 @@
 every change to the cow lands here, newest first, one line per thing you would notice.
 what each feature is, and the films, live in the [feature reel](docs/features/README.md).
 
+## 2026-12-22
+
+### Added
+
+- Casper, a blue-eyed cow inspired by a very good dog, joins the working cows in the sidebar.
+
 ## 2026-11-20
 
 ### Added
