@@ -68,9 +68,12 @@ timeframe), the field just updates. the hand is for moments, not migrations.
 ## the residents
 
 kobi the farmer walks the fences with a pitchfork, moon and bean at his heels. click
-him and he tells you to get back to work. waffles, felix and haru run laps around the
-pens having a nice time; hover any of them for an introduction. john pork lives in
+him and he tells you to get back to work. waffles, felix, haru and casper run laps
+around the pens; hover for an introduction or click for a hop. look for casper's
+blue eyes, white blaze and little wagging nub. john pork lives in
 the barn loft and shows his face at the window now and again.
+
+![Casper running past the pens](pasture/casper.png)
 
 when a datadog monitor goes into alert, a **wolf** comes out of the trees and prowls
 the fence line until it clears (up to eight; hover for the monitor, click to open

@@ -38,6 +38,7 @@ function shadowed<T extends THREE.Object3D>(object: T) {
 }
 
 function buildDog(spec: Critter): Parts {
+  const casper = spec.id === "casper"
   const group = new THREE.Group()
   const rig = new THREE.Group()
   rig.scale.setScalar(spec.size)
@@ -48,7 +49,11 @@ function buildDog(spec: Critter): Parts {
 
   const legLength = spec.legs === "short" ? 0.42 : 0.72
   const bodyY = legLength + 0.34
-  const body = shadowed(new THREE.Mesh(new THREE.CapsuleGeometry(0.42, spec.legs === "short" ? 1.25 : 1.05, 6, 14), coat))
+  // A capsule has no vertices along its middle for Casper's coat markings.
+  const torso = casper
+    ? new THREE.SphereGeometry(0.46, 32, 36).scale(1, 2.05, 1)
+    : new THREE.CapsuleGeometry(0.42, spec.legs === "short" ? 1.25 : 1.05, 6, 14)
+  const body = shadowed(new THREE.Mesh(torso, coat))
   body.rotation.x = Math.PI / 2
   body.position.y = bodyY
   if (spec.fluffy) body.scale.set(1.2, 1.2, 1)
@@ -70,7 +75,40 @@ function buildDog(spec: Critter): Parts {
   const head = new THREE.Group()
   head.position.set(0, bodyY + 0.36, 0.82)
   rig.add(head)
-  const skull = shadowed(new THREE.Mesh(new THREE.SphereGeometry(0.38, 16, 12), coat))
+  const skull = shadowed(new THREE.Mesh(new THREE.SphereGeometry(0.38, casper ? 32 : 16, casper ? 24 : 12), coat))
+  if (casper) {
+    const merle = mat("#ffffff")
+    merle.vertexColors = true
+    const white = coat.color
+    const taupe = new THREE.Color("#ac9083")
+    const brown = new THREE.Color("#67473c")
+    const copper = new THREE.Color("#bd7949")
+    // Local y runs from rump to shoulders; negative z is the back.
+    const spots = []
+    const fur = torso.attributes.position
+    for (let i = 0; i < fur.count; i++) {
+      const x = fur.getX(i)
+      const y = fur.getY(i)
+      const z = fur.getZ(i)
+      const edge = 0.08 * Math.sin(13 * y + 6 * x) + 0.06 * Math.cos(15 * z - 8 * x)
+      const darkSpot = (y < -0.6 + edge && z < -0.12) || Math.hypot(y + 0.12, z + 0.26 - x * 0.3) < 0.17 + edge
+      const mottled = (y < -0.35 + edge && z < 0.13) || (y < 0.32 + edge && z < -0.17 + edge)
+      spots.push(...(darkSpot ? brown : mottled ? taupe : white).toArray())
+    }
+    body.geometry.setAttribute("color", new THREE.Float32BufferAttribute(spots, 3))
+    body.material = merle
+    const mask = []
+    const face = skull.geometry.attributes.position
+    for (let i = 0; i < face.count; i++) {
+      const x = face.getX(i)
+      const y = face.getY(i)
+      const blaze = Math.abs(x) < 0.09 || y > 0.29 || y < -0.25 || face.getZ(i) < -0.17
+      const cheek = y < 0.03 - 0.5 * Math.abs(x) ? copper : x > 0 ? brown : taupe
+      mask.push(...(blaze ? white : cheek).toArray())
+    }
+    skull.geometry.setAttribute("color", new THREE.Float32BufferAttribute(mask, 3))
+    skull.material = merle
+  }
   if (spec.fluffy) skull.scale.set(1.15, 1.15, 1.05)
   head.add(skull)
   if (spec.fluffy) {
@@ -79,16 +117,28 @@ function buildDog(spec: Critter): Parts {
     topknot.position.set(0, 0.32, -0.02)
     head.add(topknot)
   }
-  const snout = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.26, 0.36), spec.patch ? patch : coat)
+  const muzzle = casper ? new THREE.SphereGeometry(0.18, 12, 10).scale(1, 0.8, 1.3) : new THREE.BoxGeometry(0.34, 0.26, 0.36)
+  const snout = new THREE.Mesh(muzzle, spec.patch ? patch : coat)
   snout.position.set(0, -0.1, 0.38)
   head.add(snout)
-  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.075, 8, 6), dark)
+  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.075, 8, 6), casper ? mat("#784942") : dark)
   nose.position.set(0, -0.03, 0.57)
   head.add(nose)
   for (const side of [-1, 1]) {
     const eye = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), mat(spec.eyes, 0.4))
     eye.position.set(side * 0.16, 0.1, 0.3)
     head.add(eye)
+    if (casper) {
+      const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 6), dark)
+      pupil.position.set(side * 0.175, 0.1, 0.358)
+      head.add(pupil)
+      const ear = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.32, 4), mat(side > 0 ? "#aa8d7e" : "#795d55"))
+      ear.position.set(side * 0.29, 0.27, 0)
+      ear.rotation.z = side > 0 ? -0.72 : 2.25
+      ear.rotation.y = Math.PI / 4
+      head.add(ear)
+      continue
+    }
     const ear = new THREE.Mesh(new THREE.SphereGeometry(0.19, 10, 8), coat)
     if (spec.ears === "long") {
       // Spaniel ears: long curls that hang past the jaw.
@@ -129,12 +179,19 @@ function buildDog(spec: Critter): Parts {
   }
 
   const tail = new THREE.Group()
-  tail.position.set(0, bodyY + 0.22, -0.62)
-  const tailLength = spec.fluffy ? 0.3 : 0.6
-  const tailMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.06, tailLength, 6), coat)
-  tailMesh.position.set(0, tailLength * 0.36, -tailLength * 0.27)
-  tailMesh.rotation.x = -0.75
-  tail.add(tailMesh)
+  if (casper) {
+    tail.position.set(0, bodyY + 0.14, -0.88)
+    const nub = new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 8), mat("#aa8d7e"))
+    nub.position.set(0, 0.04, -0.07)
+    tail.add(nub)
+  } else {
+    tail.position.set(0, bodyY + 0.22, -0.62)
+    const tailLength = spec.fluffy ? 0.3 : 0.6
+    const tailMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.06, tailLength, 6), coat)
+    tailMesh.position.set(0, tailLength * 0.36, -tailLength * 0.27)
+    tailMesh.rotation.x = -0.75
+    tail.add(tailMesh)
+  }
   rig.add(tail)
 
   return { group, rig, head, legs, arms: [], tail, brows: [], top: bodyY + 0.95 }
@@ -470,7 +527,7 @@ export function createCritters(scene: THREE.Scene): CritterField {
     const runner: Runner = {
       spec,
       parts,
-      s: wrapLane((LANE.length / 6) * index + rand() * 8),
+      s: wrapLane((LANE.length / CRITTERS.length) * index + rand() * 8),
       dir: rand() < 0.5 ? 1 : -1,
       offset: (wolf ? 1.8 : 0.6) + rand() * (wolf ? 1.6 : 1.4),
       offsetTarget: 0,

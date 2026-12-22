@@ -8,6 +8,7 @@ what each feature is, and the films, live in the [feature reel](docs/features/RE
 ### Added
 
 - Casper, a very good blue-eyed dog, joins the working cows in the sidebar.
+- Casper runs laps around the 3D pasture and hops when you click him.
 
 ## 2026-11-20
 
