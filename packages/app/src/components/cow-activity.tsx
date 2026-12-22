@@ -1,8 +1,8 @@
 import { createMemo, createSignal, onCleanup } from "solid-js"
 import brahman2 from "@/assets/cow/brahman-cow-2.png"
 import brahman3 from "@/assets/cow/brahman-cow-3.png"
-import casper1 from "@/assets/cow/casper-cow.svg"
-import casper2 from "@/assets/cow/casper-cow-2.svg"
+import casper1 from "@/assets/cow/casper-dog.svg"
+import casper2 from "@/assets/cow/casper-dog-2.svg"
 import conductor1 from "@/assets/cow/brahman-cow-conductor.png"
 import conductor2 from "@/assets/cow/brahman-cow-conductor-2.png"
 import cowSide from "@/assets/cow/cow-side.png"
@@ -29,8 +29,8 @@ import { cowTypeForSeed } from "./cow-variant"
 
 type CowFrame = { src: string; mirrored?: boolean }
 
-// Each thread keeps one cow breed. Paired views become a
-// four-step turntable by mirroring them for the return half of the revolution.
+// Each thread keeps one mascot. Paired views become a four-step turntable
+// by mirroring them for the return half of the revolution.
 const CLASSIC: CowFrame[] = [
   { src: cowSide, mirrored: false },
   { src: cow4, mirrored: false },

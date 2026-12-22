@@ -7,7 +7,7 @@ what each feature is, and the films, live in the [feature reel](docs/features/RE
 
 ### Added
 
-- Casper, a blue-eyed cow inspired by a very good dog, joins the working cows in the sidebar.
+- Casper, a very good blue-eyed dog, joins the working cows in the sidebar.
 
 ## 2026-11-20
 
