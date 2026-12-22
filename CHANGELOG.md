@@ -9,6 +9,7 @@ what each feature is, and the films, live in the [feature reel](docs/features/RE
 
 - Casper, a very good blue-eyed dog, joins the working cows in the sidebar.
 - look for Casper's soft blue eyes and wagging nub as he runs laps around the 3D pasture. click him for a hop.
+- every so often Casper stops for a belly-up wiggle in the grass.
 
 ## 2026-11-20
 

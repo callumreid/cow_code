@@ -4,6 +4,8 @@ import { CRITTERS, FARMER_ID, FARMER_LINES, type Critter } from "../critters"
 import { LANE, lanePoint, towardPens, wrapLane } from "./lane"
 
 const TAU = Math.PI * 2
+const ROLL_SECONDS = 4
+const DOG_LEG_LENGTH = 0.72
 
 const mat = (color: string, roughness = 0.9) => new THREE.MeshStandardMaterial({ color, roughness, metalness: 0 })
 
@@ -47,7 +49,7 @@ function buildDog(spec: Critter): Parts {
   const patch = mat(spec.patch ?? spec.body)
   const dark = mat("#1d1917", 0.7)
 
-  const legLength = spec.legs === "short" ? 0.42 : 0.72
+  const legLength = spec.legs === "short" ? 0.42 : DOG_LEG_LENGTH
   const bodyY = legLength + 0.34
   // A capsule has no vertices along its middle for Casper's coat markings.
   const torso = casper
@@ -476,7 +478,29 @@ function buildFarmer(spec: Critter): Parts {
 
 // ---------------------------------------------------------------- the runners
 
-type Mode = "go" | "rest" | "inspect" | "grumpy" | "flee" | "chase"
+type Mode = "go" | "rest" | "roll" | "inspect" | "grumpy" | "flee" | "chase"
+
+function rollOnBack(parts: Parts, remaining: number) {
+  const elapsed = ROLL_SECONDS - remaining
+  const ramp = Math.max(0, Math.min(1, elapsed / 0.85, remaining / 0.85))
+  const turn = ramp * ramp * (3 - 2 * ramp)
+  const wiggle = Math.sin(elapsed * 10) * turn * turn
+  const angle = Math.PI * turn + 0.5 * wiggle
+  const size = parts.rig.scale.x
+  // The rig pivots at the paws. Roll around the spine instead, lowering it onto the grass.
+  const bodyY = DOG_LEG_LENGTH + 0.34
+  const upright = bodyY * Math.cos(angle)
+  const spine = Math.max(0.49, upright + 0.2 * Math.abs(Math.sin(angle)))
+  parts.rig.rotation.z = angle
+  parts.rig.position.x = size * (bodyY * Math.sin(angle) + 0.12 * wiggle)
+  parts.rig.position.y = size * (spine - upright)
+  parts.head.position.y = bodyY + 0.36 - 0.44 * turn
+  parts.head.rotation.x = 0.55 * turn
+  parts.head.rotation.y = -0.35 * wiggle
+  for (const [i, leg] of parts.legs.entries()) {
+    leg.rotation.x = turn * (0.35 + 0.5 * Math.sin(elapsed * 14 + i * Math.PI))
+  }
+}
 
 type Runner = {
   spec: Critter
@@ -607,7 +631,7 @@ export function createCritters(scene: THREE.Scene): CritterField {
     runner.hop = Math.max(0, runner.hop - dt * 2.2)
     // Drift sideways a little so they do not all run the same line.
     if (runner.rand() < dt * 0.3) runner.offsetTarget = spec.kind === "wolf" ? 1.6 + runner.rand() * 2 : 0.5 + runner.rand() * (spec.kind === "farmer" ? 1 : 2.2)
-    runner.offset += (runner.offsetTarget - runner.offset) * Math.min(1, dt * 0.8)
+    if (runner.mode !== "roll") runner.offset += (runner.offsetTarget - runner.offset) * Math.min(1, dt * 0.8)
 
     if (runner.mode === "flee") {
       // A chased-off wolf: flat out along the lane, tail down, until it is gone.
@@ -732,6 +756,9 @@ export function createCritters(scene: THREE.Scene): CritterField {
         if (spec.kind === "farmer") {
           runner.mode = "inspect"
           runner.timer = 3 + runner.rand() * 4
+        } else if (spec.id === "casper" && roll < 0.16 && runner.hop === 0) {
+          runner.mode = "roll"
+          runner.timer = ROLL_SECONDS
         } else if (roll < 0.35) {
           runner.mode = "rest"
           runner.timer = 1.5 + runner.rand() * 4
@@ -754,7 +781,9 @@ export function createCritters(scene: THREE.Scene): CritterField {
       for (const leg of parts.legs) leg.rotation.x *= 1 - Math.min(1, dt * 6)
       for (const arm of parts.arms) arm.rotation.x *= 1 - Math.min(1, dt * 6)
       parts.rig.position.y += (0 - parts.rig.position.y) * Math.min(1, dt * 6)
-      if (runner.mode === "inspect") {
+      if (runner.mode === "roll") {
+        rollOnBack(parts, runner.timer)
+      } else if (runner.mode === "inspect") {
         const side = lanePoint(runner.s).side
         runner.heading = lerpAngle(runner.heading, towardPens(side), dt * 3)
         parts.head.rotation.y = Math.sin(t * 0.9 + runner.phase) * 0.5
@@ -847,6 +876,7 @@ export function createCritters(scene: THREE.Scene): CritterField {
         lastLine = pick
         return FARMER_LINES[pick]
       }
+      if (runner.mode === "roll") rollOnBack(runner.parts, 0)
       runner.hop = 1
       if (runner.mode !== "go") {
         runner.mode = "go"
