@@ -10,7 +10,7 @@
     </linearGradient>
   </defs>
   <g stroke="#573e36" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
-    <path fill="url(#cream)" d="M29 70C17 68 8 58 7 47c-6 8-4 18 2 23l-4-1q8 14 26 12z"/>
+    <path fill="#aa8d7e" d="M27 67q-5-7-11-6-4 6 6 12z"/>
     <path fill="#b9a493" d="M37 78h14l-3 18q-2 4 3 6 3 6-5 6H34zm44 3 14-1-2 18q7 1 7 6t-7 5H79z"/>
     <path fill="url(#cream)" d="M22 65q3-13 25-16l15-3q13-8 25-1l14 19-4 18 4-2-6 11-9 4-2 14q8 1 8 6 0 3-6 3H69l1-23-8-4 4 6q-8-2-17-7l-6-4-4 12-8 8q7 0 8 5 0 3-6 3H19q-4 0-2-5l7-21q-12-10-2-23z"/>
     <path fill="#aa8d7e" stroke="none" d="M26 61q8-11 21-13 11 1 11 10-1 5 5 9 5 6-2 12-10 9-21 2-8-4-15-2-2-9 1-18zm38-14h14q11 1 16 9-6 5-13 2-9 2-17-11z"/>
