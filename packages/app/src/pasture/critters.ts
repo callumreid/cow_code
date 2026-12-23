@@ -108,6 +108,19 @@ export const CRITTERS: Critter[] = [
     legs: "regular",
     speed: 3.2,
   },
+  {
+    id: "casper",
+    name: "Casper",
+    kind: "dog",
+    blurb: "🐾 💙",
+    body: "#fff7ed",
+    patch: "#fffdfa",
+    eyes: "#80cfff",
+    size: 0.82,
+    ears: "up",
+    legs: "regular",
+    speed: 3.5,
+  },
 ]
 
 /** He lives in the barn loft and only shows his face now and again. */

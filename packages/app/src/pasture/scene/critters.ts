@@ -4,6 +4,8 @@ import { CRITTERS, FARMER_ID, FARMER_LINES, type Critter } from "../critters"
 import { LANE, lanePoint, towardPens, wrapLane } from "./lane"
 
 const TAU = Math.PI * 2
+const ROLL_SECONDS = 4
+const DOG_LEG_LENGTH = 0.72
 
 const mat = (color: string, roughness = 0.9) => new THREE.MeshStandardMaterial({ color, roughness, metalness: 0 })
 
@@ -38,6 +40,7 @@ function shadowed<T extends THREE.Object3D>(object: T) {
 }
 
 function buildDog(spec: Critter): Parts {
+  const casper = spec.id === "casper"
   const group = new THREE.Group()
   const rig = new THREE.Group()
   rig.scale.setScalar(spec.size)
@@ -46,9 +49,13 @@ function buildDog(spec: Critter): Parts {
   const patch = mat(spec.patch ?? spec.body)
   const dark = mat("#1d1917", 0.7)
 
-  const legLength = spec.legs === "short" ? 0.42 : 0.72
+  const legLength = spec.legs === "short" ? 0.42 : DOG_LEG_LENGTH
   const bodyY = legLength + 0.34
-  const body = shadowed(new THREE.Mesh(new THREE.CapsuleGeometry(0.42, spec.legs === "short" ? 1.25 : 1.05, 6, 14), coat))
+  // A capsule has no vertices along its middle for Casper's coat markings.
+  const torso = casper
+    ? new THREE.SphereGeometry(0.46, 32, 36).scale(1, 2.05, 1)
+    : new THREE.CapsuleGeometry(0.42, spec.legs === "short" ? 1.25 : 1.05, 6, 14)
+  const body = shadowed(new THREE.Mesh(torso, coat))
   body.rotation.x = Math.PI / 2
   body.position.y = bodyY
   if (spec.fluffy) body.scale.set(1.2, 1.2, 1)
@@ -70,7 +77,40 @@ function buildDog(spec: Critter): Parts {
   const head = new THREE.Group()
   head.position.set(0, bodyY + 0.36, 0.82)
   rig.add(head)
-  const skull = shadowed(new THREE.Mesh(new THREE.SphereGeometry(0.38, 16, 12), coat))
+  const skull = shadowed(new THREE.Mesh(new THREE.SphereGeometry(0.38, casper ? 32 : 16, casper ? 24 : 12), coat))
+  if (casper) {
+    const merle = mat("#ffffff")
+    merle.vertexColors = true
+    const white = coat.color
+    const taupe = new THREE.Color("#ac9083")
+    const brown = new THREE.Color("#67473c")
+    const copper = new THREE.Color("#bd7949")
+    // Local y runs from rump to shoulders; negative z is the back.
+    const spots = []
+    const fur = torso.attributes.position
+    for (let i = 0; i < fur.count; i++) {
+      const x = fur.getX(i)
+      const y = fur.getY(i)
+      const z = fur.getZ(i)
+      const edge = 0.08 * Math.sin(13 * y + 6 * x) + 0.06 * Math.cos(15 * z - 8 * x)
+      const darkSpot = (y < -0.6 + edge && z < -0.12) || Math.hypot(y + 0.12, z + 0.26 - x * 0.3) < 0.17 + edge
+      const mottled = (y < -0.35 + edge && z < 0.13) || (y < 0.32 + edge && z < -0.17 + edge)
+      spots.push(...(darkSpot ? brown : mottled ? taupe : white).toArray())
+    }
+    body.geometry.setAttribute("color", new THREE.Float32BufferAttribute(spots, 3))
+    body.material = merle
+    const mask = []
+    const face = skull.geometry.attributes.position
+    for (let i = 0; i < face.count; i++) {
+      const x = face.getX(i)
+      const y = face.getY(i)
+      const blaze = Math.abs(x) < 0.09 || y > 0.29 || y < -0.25 || face.getZ(i) < -0.17
+      const cheek = y < 0.03 - 0.5 * Math.abs(x) ? copper : x > 0 ? brown : taupe
+      mask.push(...(blaze ? white : cheek).toArray())
+    }
+    skull.geometry.setAttribute("color", new THREE.Float32BufferAttribute(mask, 3))
+    skull.material = merle
+  }
   if (spec.fluffy) skull.scale.set(1.15, 1.15, 1.05)
   head.add(skull)
   if (spec.fluffy) {
@@ -79,13 +119,32 @@ function buildDog(spec: Critter): Parts {
     topknot.position.set(0, 0.32, -0.02)
     head.add(topknot)
   }
-  const snout = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.26, 0.36), spec.patch ? patch : coat)
+  const muzzle = casper ? new THREE.SphereGeometry(0.18, 12, 10).scale(1, 0.8, 1.3) : new THREE.BoxGeometry(0.34, 0.26, 0.36)
+  const snout = new THREE.Mesh(muzzle, spec.patch ? patch : coat)
   snout.position.set(0, -0.1, 0.38)
   head.add(snout)
-  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.075, 8, 6), dark)
+  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.075, 8, 6), casper ? mat("#784942") : dark)
   nose.position.set(0, -0.03, 0.57)
   head.add(nose)
   for (const side of [-1, 1]) {
+    if (casper) {
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.061, 16, 10).scale(1, 0.78, 0.26), mat(spec.eyes, 0.4))
+      eye.position.set(side * 0.17, 0.085, 0.325)
+      eye.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), eye.position.clone().normalize())
+      const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.036, 12, 8).scale(1, 1, 0.24), dark)
+      pupil.position.set(-side * 0.006, 0, 0.013)
+      eye.add(pupil)
+      const glint = new THREE.Mesh(new THREE.CircleGeometry(0.01, 8), new THREE.MeshBasicMaterial({ color: "#ffffff" }))
+      glint.position.set(-0.013, 0.014, 0.009)
+      pupil.add(glint)
+      head.add(eye)
+      const ear = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.32, 4), mat(side > 0 ? "#aa8d7e" : "#795d55"))
+      ear.position.set(side * 0.29, 0.27, 0)
+      ear.rotation.z = side > 0 ? -0.72 : 2.25
+      ear.rotation.y = Math.PI / 4
+      head.add(ear)
+      continue
+    }
     const eye = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), mat(spec.eyes, 0.4))
     eye.position.set(side * 0.16, 0.1, 0.3)
     head.add(eye)
@@ -129,12 +188,19 @@ function buildDog(spec: Critter): Parts {
   }
 
   const tail = new THREE.Group()
-  tail.position.set(0, bodyY + 0.22, -0.62)
-  const tailLength = spec.fluffy ? 0.3 : 0.6
-  const tailMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.06, tailLength, 6), coat)
-  tailMesh.position.set(0, tailLength * 0.36, -tailLength * 0.27)
-  tailMesh.rotation.x = -0.75
-  tail.add(tailMesh)
+  if (casper) {
+    tail.position.set(0, bodyY + 0.14, -0.88)
+    const nub = new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 8), mat("#aa8d7e"))
+    nub.position.set(0, 0.04, -0.07)
+    tail.add(nub)
+  } else {
+    tail.position.set(0, bodyY + 0.22, -0.62)
+    const tailLength = spec.fluffy ? 0.3 : 0.6
+    const tailMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.06, tailLength, 6), coat)
+    tailMesh.position.set(0, tailLength * 0.36, -tailLength * 0.27)
+    tailMesh.rotation.x = -0.75
+    tail.add(tailMesh)
+  }
   rig.add(tail)
 
   return { group, rig, head, legs, arms: [], tail, brows: [], top: bodyY + 0.95 }
@@ -412,7 +478,29 @@ function buildFarmer(spec: Critter): Parts {
 
 // ---------------------------------------------------------------- the runners
 
-type Mode = "go" | "rest" | "inspect" | "grumpy" | "flee" | "chase"
+type Mode = "go" | "rest" | "roll" | "inspect" | "grumpy" | "flee" | "chase"
+
+function rollOnBack(parts: Parts, remaining: number) {
+  const elapsed = ROLL_SECONDS - remaining
+  const ramp = Math.max(0, Math.min(1, elapsed / 0.85, remaining / 0.85))
+  const turn = ramp * ramp * (3 - 2 * ramp)
+  const wiggle = Math.sin(elapsed * 10) * turn * turn
+  const angle = Math.PI * turn + 0.5 * wiggle
+  const size = parts.rig.scale.x
+  // The rig pivots at the paws. Roll around the spine instead, lowering it onto the grass.
+  const bodyY = DOG_LEG_LENGTH + 0.34
+  const upright = bodyY * Math.cos(angle)
+  const spine = Math.max(0.49, upright + 0.2 * Math.abs(Math.sin(angle)))
+  parts.rig.rotation.z = angle
+  parts.rig.position.x = size * (bodyY * Math.sin(angle) + 0.12 * wiggle)
+  parts.rig.position.y = size * (spine - upright)
+  parts.head.position.y = bodyY + 0.36 - 0.44 * turn
+  parts.head.rotation.x = 0.55 * turn
+  parts.head.rotation.y = -0.35 * wiggle
+  for (const [i, leg] of parts.legs.entries()) {
+    leg.rotation.x = turn * (0.35 + 0.5 * Math.sin(elapsed * 14 + i * Math.PI))
+  }
+}
 
 type Runner = {
   spec: Critter
@@ -470,7 +558,7 @@ export function createCritters(scene: THREE.Scene): CritterField {
     const runner: Runner = {
       spec,
       parts,
-      s: wrapLane((LANE.length / 6) * index + rand() * 8),
+      s: wrapLane((LANE.length / CRITTERS.length) * index + rand() * 8),
       dir: rand() < 0.5 ? 1 : -1,
       offset: (wolf ? 1.8 : 0.6) + rand() * (wolf ? 1.6 : 1.4),
       offsetTarget: 0,
@@ -543,7 +631,7 @@ export function createCritters(scene: THREE.Scene): CritterField {
     runner.hop = Math.max(0, runner.hop - dt * 2.2)
     // Drift sideways a little so they do not all run the same line.
     if (runner.rand() < dt * 0.3) runner.offsetTarget = spec.kind === "wolf" ? 1.6 + runner.rand() * 2 : 0.5 + runner.rand() * (spec.kind === "farmer" ? 1 : 2.2)
-    runner.offset += (runner.offsetTarget - runner.offset) * Math.min(1, dt * 0.8)
+    if (runner.mode !== "roll") runner.offset += (runner.offsetTarget - runner.offset) * Math.min(1, dt * 0.8)
 
     if (runner.mode === "flee") {
       // A chased-off wolf: flat out along the lane, tail down, until it is gone.
@@ -668,6 +756,9 @@ export function createCritters(scene: THREE.Scene): CritterField {
         if (spec.kind === "farmer") {
           runner.mode = "inspect"
           runner.timer = 3 + runner.rand() * 4
+        } else if (spec.id === "casper" && roll < 0.16 && runner.hop === 0) {
+          runner.mode = "roll"
+          runner.timer = ROLL_SECONDS
         } else if (roll < 0.35) {
           runner.mode = "rest"
           runner.timer = 1.5 + runner.rand() * 4
@@ -690,7 +781,9 @@ export function createCritters(scene: THREE.Scene): CritterField {
       for (const leg of parts.legs) leg.rotation.x *= 1 - Math.min(1, dt * 6)
       for (const arm of parts.arms) arm.rotation.x *= 1 - Math.min(1, dt * 6)
       parts.rig.position.y += (0 - parts.rig.position.y) * Math.min(1, dt * 6)
-      if (runner.mode === "inspect") {
+      if (runner.mode === "roll") {
+        rollOnBack(parts, runner.timer)
+      } else if (runner.mode === "inspect") {
         const side = lanePoint(runner.s).side
         runner.heading = lerpAngle(runner.heading, towardPens(side), dt * 3)
         parts.head.rotation.y = Math.sin(t * 0.9 + runner.phase) * 0.5
@@ -783,6 +876,7 @@ export function createCritters(scene: THREE.Scene): CritterField {
         lastLine = pick
         return FARMER_LINES[pick]
       }
+      if (runner.mode === "roll") rollOnBack(runner.parts, 0)
       runner.hop = 1
       if (runner.mode !== "go") {
         runner.mode = "go"

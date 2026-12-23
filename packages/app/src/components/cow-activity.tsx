@@ -1,6 +1,8 @@
 import { createMemo, createSignal, onCleanup } from "solid-js"
 import brahman2 from "@/assets/cow/brahman-cow-2.png"
 import brahman3 from "@/assets/cow/brahman-cow-3.png"
+import casper1 from "@/assets/cow/casper-dog.svg"
+import casper2 from "@/assets/cow/casper-dog-2.svg"
 import conductor1 from "@/assets/cow/brahman-cow-conductor.png"
 import conductor2 from "@/assets/cow/brahman-cow-conductor-2.png"
 import cowSide from "@/assets/cow/cow-side.png"
@@ -27,8 +29,8 @@ import { cowTypeForSeed } from "./cow-variant"
 
 type CowFrame = { src: string; mirrored?: boolean }
 
-// Each thread keeps one Slack cow breed. Paired left/right emoji become a
-// four-step turntable by mirroring them for the return half of the revolution.
+// Each thread keeps one mascot. Paired views become a four-step turntable
+// by mirroring them for the return half of the revolution.
 const CLASSIC: CowFrame[] = [
   { src: cowSide, mirrored: false },
   { src: cow4, mirrored: false },
@@ -52,6 +54,7 @@ const COWS: CowFrame[][] = [
   paired(jersey2, jersey3),
   paired(seaCow1, seaCow2),
   paired(upsideDown1, upsideDown2),
+  paired(casper1, casper2),
 ]
 
 const FRAME_MS = 1000
@@ -76,7 +79,7 @@ function useFrame() {
 
 export function CowWorking(props: { seed: string; class?: string; title?: string }) {
   const current = useFrame()
-  const frames = createMemo(() => COWS[cowTypeForSeed(props.seed, COWS.length)])
+  const frames = createMemo(() => COWS[cowTypeForSeed(props.seed)])
   const showing = createMemo(() => frames()[current() % frames().length])
   return (
     <img
